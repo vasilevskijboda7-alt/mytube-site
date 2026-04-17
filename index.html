@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MyTube Ultra — Реальная смена качества</title>
+    <style>
+      body {
+        font-family: "Roboto", Arial, sans-serif;
+        background: #0f0f0f;
+        color: white;
+        margin: 0;
+        overflow: hidden;
+      }
+
+      /* ШАПКА */
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 20px;
+        height: 56px;
+        background: #0f0f0f;
+        border-bottom: 1px solid #222;
+        position: fixed;
+        width: 100%;
+        top: 0;
+        z-index: 1000;
+      }
+      .logo {
+        color: #ff0000;
+        font-size: 22px;
+        font-weight: bold;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .upload-btn {
+        background: #3ea6ff;
+        color: #000;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 20px;
+        cursor: pointer;
+        font-weight: bold;
+      }
+
+      /* КОНТЕНТ */
+      .wrapper {
+        display: flex;
+        margin-top: 56px;
+      }
+      nav {
+        width: 240px;
+        padding: 15px;
+        border-right: 1px solid #222;
+        height: calc(100vh - 56px);
+        position: fixed;
+        background: #0f0f0f;
+      }
+      main {
+        margin-left: 240px;
+        width: calc(100% - 240px);
+        padding: 24px;
+        overflow-y: auto;
+        height: calc(100vh - 56px);
+      }
+
+      .video-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 20px;
+      }
+      .video-card {
+        cursor: pointer;
+        transition: 0.2s;
+      }
+      .thumb-box {
+        width: 100%;
+        aspect-ratio: 16/9;
+        background: #222;
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .thumb-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .v-title {
+        font-size: 16px;
+        margin: 10px 0 5px;
+        font-weight: bold;
+      }
+
+      /* ОКНО ЗАГРУЗКИ */
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.95);
+        z-index: 3000;
+        justify-content: center;
+        align-items: center;
+      }
+      .modal-box {
+        background: #212121;
+        padding: 25px;
+        border-radius: 12px;
+        width: 450px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-height: 90vh;
+        overflow-y: auto;
+      }
+      .modal-box label {
+        font-size: 12px;
+        color: #888;
+        margin-top: 5px;
+      }
+      input {
+        padding: 10px;
+        background: #121212;
+        border: 1px solid #333;
+        color: white;
+        border-radius: 5px;
+      }
+
+      /* ПЛЕЕР */
+      #playerModal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #000;
+        z-index: 4000;
+        justify-content: center;
+        align-items: center;
+      }
+      .video-container {
+        position: relative;
+        width: 95%;
+        max-width: 1200px;
+        aspect-ratio: 16/9;
+        background: #000;
+      }
+      video {
+        width: 100%;
+        height: 100%;
+      }
+
+      .yt-controls {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(transparent, rgba(0, 0, 0, 0.9));
+        padding: 15px 25px;
+        display: flex;
+        flex-direction: column;
+        opacity: 0;
+        transition: opacity 0.2s;
+        z-index: 10;
+      }
+      .video-container:hover .yt-controls {
+        opacity: 1;
+      }
+
+      .progress-container {
+        width: 100%;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.2);
+        cursor: pointer;
+        margin-bottom: 12px;
+      }
+      .progress-red {
+        height: 100%;
+        background: #ff0000;
+        width: 0%;
+        transition: width 0.1s linear;
+      }
+
+      .buttons-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .btn {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 26px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+      }
+
+      /* МЕНЮ КАЧЕСТВА */
+      .settings-menu {
+        position: absolute;
+        bottom: 75px;
+        right: 20px;
+        background: rgba(28, 28, 28, 0.98);
+        padding: 8px;
+        border-radius: 12px;
+        display: none;
+        flex-direction: column;
+        min-width: 200px;
+        border: 1px solid #444;
+      }
+      .settings-menu button {
+        background: none;
+        border: none;
+        color: white;
+        text-align: left;
+        padding: 12px;
+        cursor: pointer;
+        border-radius: 8px;
+        font-size: 14px;
+        display: flex;
+        justify-content: space-between;
+      }
+      .settings-menu button:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .settings-menu button.active {
+        color: #3ea6ff;
+        font-weight: bold;
+      }
+      .q-tag {
+        color: #3ea6ff;
+        font-size: 10px;
+        border: 1px solid #3ea6ff;
+        padding: 1px 4px;
+        border-radius: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logo"><span>▶</span> MyTube</div>
+      <button class="upload-btn" id="openUploadBtn">ДОБАВИТЬ</button>
+    </header>
+
+    <div class="wrapper">
+      <nav>
+        <div
+          style="
+            background: #272727;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+          "
+        >
+          🏠 Главная
+        </div>
+        <br />
+        <div style="padding: 10px; cursor: pointer">🎞️ Shorts</div>
+        <br />
+        <div style="padding: 10px; cursor: pointer">📁 Подписки</div>
+      </nav>
+      <main>
+        <div class="video-grid" id="mainGrid"></div>
+      </main>
+    </div>
+
+    <div id="uploadModal" class="modal">
+      <div class="modal-box">
+        <h2 style="margin: 0">Загрузка видео</h2>
+        <label>Основное видео (например, 720p):</label>
+        <input type="file" id="fileInput" accept="video/*" />
+        <label>Версия в 4K (необязательно):</label>
+        <input type="file" id="fileInput4K" accept="video/*" />
+        <label>Обложка:</label>
+        <input type="file" id="thumbInput" accept="image/*" />
+        <input type="text" id="titleInput" placeholder="Название видео" />
+        <button
+          class="upload-btn"
+          id="publishBtn"
+          style="padding: 12px; margin-top: 10px"
+        >
+          ОПУБЛИКОВАТЬ
+        </button>
+        <button
+          onclick="document.getElementById('uploadModal').style.display='none'"
+          style="background: none; color: white; border: none; cursor: pointer"
+        >
+          Отмена
+        </button>
+      </div>
+    </div>
+
+    <div id="playerModal">
+      <button
+        onclick="closePlayer()"
+        style="
+          position: absolute;
+          top: 20px;
+          right: 20px;
+          color: white;
+          background: none;
+          border: none;
+          font-size: 35px;
+          cursor: pointer;
+          z-index: 5000;
+        "
+      >
+        ✕
+      </button>
+      <div class="video-container" id="vContainer">
+        <video id="vPlayer" onclick="togglePlay()"></video>
+
+        <div class="yt-controls">
+          <div class="progress-container" id="progressBar">
+            <div class="progress-red" id="pRed"></div>
+          </div>
+          <div class="buttons-row">
+            <div style="display: flex; align-items: center; gap: 10px">
+              <button class="btn" onclick="prevVideo()">⏮</button>
+              <button class="btn" onclick="togglePlay()" id="playIcon">
+                ▶
+              </button>
+              <button class="btn" onclick="nextVideo()">⏭</button>
+              <span
+                id="vTime"
+                style="
+                  font-size: 14px;
+                  margin-left: 10px;
+                  font-family: monospace;
+                "
+                >0:00 / 0:00</span
+              >
+            </div>
+            <div style="display: flex; align-items: center; gap: 15px">
+              <span
+                id="currentQDisplay"
+                style="font-size: 12px; color: #3ea6ff; font-weight: bold"
+                >720p</span
+              >
+              <button
+                class="btn"
+                onclick="toggleSettings()"
+                style="font-size: 20px"
+              >
+                ⚙️
+              </button>
+              <button
+                class="btn"
+                onclick="toggleFull()"
+                style="font-size: 22px"
+              >
+                ⛶
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-menu" id="sMenu">
+            <div
+              style="
+                padding: 10px;
+                font-size: 12px;
+                color: #888;
+                border-bottom: 1px solid #333;
+              "
+            >
+              Качество
+            </div>
+            <button
+              id="btn4K"
+              onclick="changeQuality('4K')"
+              style="display: none"
+            >
+              2160p <span class="q-tag">4K</span>
+            </button>
+            <button id="btn720" onclick="changeQuality('720p')" class="active">
+              720p <span class="q-tag">HD</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let videosList = [];
+      let currentIndex = -1;
+      let currentQuality = "720p";
+
+      document.addEventListener("DOMContentLoaded", () => {
+        const v = document.getElementById("vPlayer");
+        const pRed = document.getElementById("pRed");
+        const prog = document.getElementById("progressBar");
+        const uploadModal = document.getElementById("uploadModal");
+        const playerModal = document.getElementById("playerModal");
+
+        document.getElementById("openUploadBtn").onclick = () =>
+          (uploadModal.style.display = "flex");
+
+        document.getElementById("publishBtn").onclick = () => {
+          const fileNormal = document.getElementById("fileInput").files[0];
+          const file4K = document.getElementById("fileInput4K").files[0];
+          const thumbFile = document.getElementById("thumbInput").files[0];
+          const title = document.getElementById("titleInput").value;
+
+          if (fileNormal && title) {
+            const videoData = {
+              url720: URL.createObjectURL(fileNormal),
+              url4K: file4K ? URL.createObjectURL(file4K) : null,
+              title: title,
+              thumb: thumbFile
+                ? URL.createObjectURL(thumbFile)
+                : "https://via.placeholder.com/300x169/333/fff?text=No+Thumb",
+            };
+            videosList.push(videoData);
+            renderCard(videoData, videosList.length - 1);
+            uploadModal.style.display = "none";
+          }
+        };
+
+        function renderCard(data, index) {
+          const card = document.createElement("div");
+          card.className = "video-card";
+          card.innerHTML = `<div class="thumb-box"><img src="${data.thumb}"></div><div class="v-title">${data.title}</div>`;
+          card.onclick = () => openPlayer(index);
+          document.getElementById("mainGrid").prepend(card);
+        }
+
+        window.openPlayer = (index) => {
+          currentIndex = index;
+          const data = videosList[index];
+          currentQuality = "720p"; // Сброс на стандарт
+          v.src = data.url720;
+
+          // Показываем кнопку 4K только если файл загружен
+          document.getElementById("btn4K").style.display = data.url4K
+            ? "flex"
+            : "none";
+          document.getElementById("currentQDisplay").innerText = "720p";
+
+          playerModal.style.display = "flex";
+          v.play();
+          document.getElementById("playIcon").innerText = "⏸";
+        };
+
+        // РЕАЛЬНАЯ СМЕНА КАЧЕСТВА
+        window.changeQuality = (q) => {
+          if (q === currentQuality) return;
+
+          const currentTime = v.currentTime; // Запоминаем время
+          const isPaused = v.paused;
+          const data = videosList[currentIndex];
+
+          if (q === "4K" && data.url4K) {
+            v.src = data.url4K;
+            currentQuality = "4K";
+            document.getElementById("btn4K").classList.add("active");
+            document.getElementById("btn720").classList.remove("active");
+          } else {
+            v.src = data.url720;
+            currentQuality = "720p";
+            document.getElementById("btn720").classList.add("active");
+            document.getElementById("btn4K").classList.remove("active");
+          }
+
+          v.currentTime = currentTime; // Возвращаем на то же место
+          document.getElementById("currentQDisplay").innerText = currentQuality;
+          document.getElementById("sMenu").style.display = "none";
+          if (!isPaused) v.play();
+        };
+
+        prog.onclick = (e) => {
+          const rect = prog.getBoundingClientRect();
+          const pct = (e.clientX - rect.left) / rect.width;
+          v.currentTime = pct * v.duration;
+        };
+
+        v.ontimeupdate = () => {
+          const pct = (v.currentTime / v.duration) * 100;
+          pRed.style.width = pct + "%";
+          let curM = Math.floor(v.currentTime / 60);
+          let curS = Math.floor(v.currentTime % 60);
+          let durM = Math.floor(v.duration / 60) || 0;
+          let durS = Math.floor(v.duration % 60) || 0;
+          document.getElementById("vTime").innerText = `${curM}:${
+            curS < 10 ? "0" + curS : curS
+          } / ${durM}:${durS < 10 ? "0" + durS : durS}`;
+        };
+
+        window.togglePlay = () => {
+          if (v.paused) {
+            v.play();
+            document.getElementById("playIcon").innerText = "⏸";
+          } else {
+            v.pause();
+            document.getElementById("playIcon").innerText = "▶";
+          }
+        };
+
+        window.toggleSettings = () => {
+          const m = document.getElementById("sMenu");
+          m.style.display = m.style.display === "flex" ? "none" : "flex";
+        };
+
+        window.closePlayer = () => {
+          v.pause();
+          playerModal.style.display = "none";
+          v.src = "";
+        };
+        window.nextVideo = () => {
+          if (currentIndex < videosList.length - 1)
+            openPlayer(currentIndex + 1);
+        };
+        window.prevVideo = () => {
+          if (currentIndex > 0) openPlayer(currentIndex - 1);
+        };
+        window.toggleFull = () => {
+          const el = document.getElementById("vContainer");
+          if (!document.fullscreenElement) el.requestFullscreen();
+          else document.exitFullscreen();
+        };
+      });
+    </script>
+  </body>
+</html>
